@@ -2,7 +2,13 @@
 <html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Desk Clock 설정</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:26px;background:#171a20;color:#eff1f5;font:14px system-ui}h1{font-size:23px;margin:0 0 8px}p{color:#aeb6c5;line-height:1.6}label{display:flex;align-items:center;justify-content:space-between;margin:22px 0;gap:12px}input[type=number]{width:100px;padding:7px}input[type=range]{width:170px}input[type=checkbox]{width:18px;height:18px}button{padding:9px 14px;border:0;border-radius:6px;cursor:pointer}#status{min-height:25px;color:#9ee4c2}small{color:#aeb6c5}input:focus-visible,button:focus-visible{outline:2px solid #80baff;outline-offset:3px}
-</style></head><body><h1>설정</h1><p>시계를 드래그해 이동하세요. 위치와 설정은 자동 저장됩니다.</p>
+.settings-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.settings-header h1{margin:0}.version-panel{display:flex;align-items:baseline;gap:8px;margin:0;padding:6px 10px;border:1px solid #404854;border-radius:6px;background:#222731;font-size:12px;white-space:nowrap}.version-panel dt{color:#aeb6c5}.version-panel dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header class="settings-header">
+  <h1>설정</h1>
+  <dl class="version-panel"><dt>현재 버전</dt><dd id="appVersion">—</dd></dl>
+</header>
+<p>시계를 드래그해 이동하세요. 위치와 설정은 자동 저장됩니다.</p>
 <label>항상 위에 표시<input id="alwaysOnTop" type="checkbox"></label>
 <label>Windows 시작 시 자동 실행<input id="autoStart" type="checkbox"></label>
 <label>시계 페이스<select id="faceChoice"><option value="widget">민트 LCD 위젯</option></select></label>

@@ -5,9 +5,9 @@ const fs = require('node:fs');
 
 test('Tauri bridge connects settings and clock input without cycling Android handlers', async () => {
   const listeners = {}, calls = [];
-  const state = { opacity: .75 };
+  const state = { opacity: .75, width: 360, height: 141, lockAspect: true };
   const window = {
-    __TAURI__: { core: { invoke: async (command, args) => { calls.push({ command, args }); return state; } } },
+    __TAURI__: { core: { invoke: async (command, args) => { calls.push({ command, args }); if (command === 'update_state') Object.assign(state, args.patch); return state; } } },
     addEventListener: (event, callback) => { (listeners[event] ||= []).push(callback); }
   };
   const document = { body: { style: {} }, documentElement: { setPointerCapture() {}, hasPointerCapture() { return false; } } };
@@ -23,6 +23,26 @@ test('Tauri bridge connects settings and clock input without cycling Android han
   assert.ok(prevented && stopped);
   assert.equal(calls.at(-1).command, 'cycle_face');
   assert.equal(calls.at(-1).args.value, 1);
+  const press = key => listeners.keydown[0]({ key, preventDefault() {}, stopImmediatePropagation() {} });
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  press('M');
+  press('ArrowUp');
+  press('ArrowUp');
+  await flush();
+  assert.equal(state.width, 380);
+  press('ArrowDown');
+  await flush();
+  assert.equal(state.width, 370);
+  for (const [key, width, height] of [['L', 480, 187], ['m', 360, 141], ['s', 240, 94]]) {
+    press(key);
+    await flush();
+    assert.equal(state.width, width);
+    assert.equal(state.height, height);
+    assert.equal(state.lockAspect, true);
+  }
+  const beforeModified = calls.length;
+  listeners.keydown[0]({ key: 'L', ctrlKey: true });
+  assert.equal(calls.length, beforeModified);
   const target = { closest: () => null };
   listeners.pointerdown[0]({ button: 0, target, pointerId: 1, screenX: 100, screenY: 80, preventDefault() {} });
   assert.equal(calls.at(-1).command, 'drag_window');

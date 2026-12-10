@@ -48,12 +48,27 @@ window.addEventListener('DOMContentLoaded', () => {
     window.desktopWidget.onChange(opacity);
     window.desktopWidget.get().then(opacity);
   }
+  let resizeQueue = Promise.resolve();
   if (isOriginal || isWidget) window.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.target?.closest?.('input,select,textarea,[contenteditable="true"]')) return;
+    const key = event.key.toLowerCase();
+    const preset = { l: 480, m: 360, s: 240 }[key];
+    if (!preset && !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
     // Capture before the web clock's Android-only face cycling handler.
     event.stopImmediatePropagation();
-    ipcRenderer.send('widget:cycle', event.key === 'ArrowRight' ? 1 : -1);
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      ipcRenderer.send('widget:cycle', event.key === 'ArrowRight' ? 1 : -1);
+      return;
+    }
+    // 키를 길게 눌러도 이전 크기 변경이 저장된 뒤 다음 단계를 계산한다.
+    resizeQueue = resizeQueue.then(async () => {
+      if (preset) return window.desktopWidget.update({ width: preset, height: Math.round(preset / (2316 / 904)), lockAspect: true });
+      const state = await window.desktopWidget.get();
+      const width = Math.max(180, Math.min(1600, state.width + (event.key === 'ArrowUp' ? 10 : -10)));
+      const ratio = state.lockAspect ? (2316 / 904) : state.width / state.height;
+      return window.desktopWidget.update({ width, height: Math.max(60, Math.min(1000, Math.round(width / ratio))) });
+    }).catch(console.error);
   }, true);
   if (!location.pathname.endsWith('/index.html')) return;
   const frameStyle = document.createElement('link');

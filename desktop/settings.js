@@ -3,6 +3,7 @@ const ids = ['alwaysOnTop', 'autoStart', 'width', 'height', 'foreground', 'backg
 let currentState;
 function render(state) {
   currentState = state;
+  document.getElementById('appVersion').textContent = state.appVersion;
   const choice = document.getElementById('faceChoice');
   if (choice.options.length === 1) for (const face of state.faces) choice.add(new Option(face.name, face.id));
   choice.value = state.style === 'widget' ? 'widget' : state.originalFace;

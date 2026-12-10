@@ -68,6 +68,7 @@ fn snapshot(app: &tauri::AppHandle) -> Value {
     let mut v = app.state::<Clock>().0.lock().unwrap().clone();
     v["faces"] = faces();
     v["aspectRatio"] = json!(RATIO);
+    v["appVersion"] = json!(app.package_info().version.to_string());
     v["autoStart"] = json!(app.autolaunch().is_enabled().unwrap_or(false));
     v
 }
