@@ -24,6 +24,9 @@ window.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('pointerdown', event => {
       if (event.button !== 0 || event.target.closest?.('button,a,input,select,textarea,[role="button"]')) return;
       event.preventDefault();
+      // 기본 클릭 동작을 막아도 시계 화면이 키보드 입력을 받도록 한다.
+      root.tabIndex = -1;
+      root.focus({ preventScroll: true });
       pointer = event.pointerId;
       root.setPointerCapture(pointer);
       drag('start', event);
@@ -51,7 +54,7 @@ window.addEventListener('DOMContentLoaded', () => {
   let resizeQueue = Promise.resolve();
   if (isOriginal || isWidget) window.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || event.target?.closest?.('input,select,textarea,[contenteditable="true"]')) return;
-    const key = event.key.toLowerCase();
+    const key = ({ KeyL: 'l', KeyM: 'm', KeyS: 's' })[event.code] || event.key.toLowerCase();
     const preset = { l: 480, m: 360, s: 240 }[key];
     if (!preset && !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();

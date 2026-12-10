@@ -10,7 +10,8 @@ test('Tauri bridge connects settings and clock input without cycling Android han
     __TAURI__: { core: { invoke: async (command, args) => { calls.push({ command, args }); if (command === 'update_state') Object.assign(state, args.patch); return state; } } },
     addEventListener: (event, callback) => { (listeners[event] ||= []).push(callback); }
   };
-  const document = { body: { style: {} }, documentElement: { setPointerCapture() {}, hasPointerCapture() { return false; } } };
+  let focused = false;
+  const document = { body: { style: {} }, documentElement: { focus() { focused = true; }, setPointerCapture() {}, hasPointerCapture() { return false; } } };
   vm.runInNewContext(fs.readFileSync(require.resolve('./bridge'), 'utf8'), { window, document, location: { pathname: '/desktop/widget.html' }, console });
   await window.desktopWidget.update({ width: 480 });
   assert.equal(calls[0].command, 'update_state');
@@ -43,8 +44,12 @@ test('Tauri bridge connects settings and clock input without cycling Android han
   const beforeModified = calls.length;
   listeners.keydown[0]({ key: 'L', ctrlKey: true });
   assert.equal(calls.length, beforeModified);
+  listeners.keydown[0]({ key: 'ㅣ', code: 'KeyL', preventDefault() {}, stopImmediatePropagation() {} });
+  await flush();
+  assert.equal(state.width, 480);
   const target = { closest: () => null };
   listeners.pointerdown[0]({ button: 0, target, pointerId: 1, screenX: 100, screenY: 80, preventDefault() {} });
+  assert.ok(focused);
   assert.equal(calls.at(-1).command, 'drag_window');
   assert.equal(calls.at(-1).args.phase, 'start');
   listeners.pointermove[0]({ pointerId: 1, screenX: 140, screenY: 100 });

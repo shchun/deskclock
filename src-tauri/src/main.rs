@@ -227,13 +227,21 @@ fn choose(app: &tauri::AppHandle, id: &str) -> Result<(), String> {
 fn get_state(app: tauri::AppHandle) -> Value {
     snapshot(&app)
 }
+fn can_update_state(label: &str, patch: &Value) -> bool {
+    label == "settings"
+        || (label == "clock"
+            && patch.as_object().is_some_and(|fields| {
+                !fields.is_empty()
+                    && fields.keys().all(|key| matches!(key.as_str(), "width" | "height" | "lockAspect"))
+            }))
+}
 #[tauri::command]
 fn update_state(
     app: tauri::AppHandle,
     window: WebviewWindow,
     patch: Value,
 ) -> Result<Value, String> {
-    if window.label() != "settings" {
+    if !can_update_state(window.label(), &patch) {
         return Err("설정 창에서만 변경할 수 있습니다.".into());
     }
     if let Some(on) = patch["autoStart"].as_bool() {
@@ -614,6 +622,15 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn clock_can_resize_but_cannot_change_other_settings() {
+        assert!(can_update_state("clock", &json!({"width":480,"height":187,"lockAspect":true})));
+        assert!(can_update_state("clock", &json!({"width":370,"height":144})));
+        assert!(!can_update_state("clock", &json!({"width":480,"autoStart":true})));
+        assert!(!can_update_state("clock", &json!({})));
+        assert!(!can_update_state("unknown", &json!({"width":480})));
+        assert!(can_update_state("settings", &json!({"autoStart":true})));
+    }
     #[test]
     fn validates_settings_and_aspect_ratio() {
         let v = normalize(
